@@ -23,6 +23,7 @@ class OverlayService : Service(), KeyboardPanel.Host {
 
     companion object {
         @Volatile var running = false
+        @Volatile var panelOpen = false
         private const val BASE_WIDTH_DP = 640f
     }
 
@@ -47,6 +48,7 @@ class OverlayService : Service(), KeyboardPanel.Host {
     override fun onCreate() {
         super.onCreate()
         running = true
+        ImeSwitcher.restore(this) // на случай, если прошлый запуск оборвался с открытой панелью
         startAsForeground()
         wm = getSystemService(WindowManager::class.java)
         panel = KeyboardPanel(this, this)
@@ -138,8 +140,10 @@ class OverlayService : Service(), KeyboardPanel.Host {
             x = prefs.getInt("px", (d.widthPixels - w) / 2).coerceIn(0, maxOf(0, d.widthPixels - w))
             y = prefs.getInt("py", (12 * d.density).toInt()).coerceAtLeast(0)
         }
+        ImeSwitcher.activate(this)
         wm.addView(panel.view, panelLp)
         shown = true
+        panelOpen = true
     }
 
     private fun hidePanel() {
@@ -147,6 +151,8 @@ class OverlayService : Service(), KeyboardPanel.Host {
         panel.stop()
         runCatching { wm.removeView(panel.view) }
         shown = false
+        panelOpen = false
+        ImeSwitcher.restore(this)
     }
 
     private fun applyScale() {
@@ -176,7 +182,7 @@ class OverlayService : Service(), KeyboardPanel.Host {
         val t = SystemClock.uptimeMillis()
         if (t - lastToast < 4000) return
         lastToast = t
-        val msg = if (KeyboardIme.instance == null) "Выберите Floatkey как метод ввода"
+        val msg = if (KeyboardIme.instance == null) "Floatkey не подключён: настройте автопереключение в приложении"
         else "Откройте клавиатуру в самом приложении (в Moonlight — через его меню)"
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }

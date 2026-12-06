@@ -1,5 +1,7 @@
 package app.floatkey
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,6 +39,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (!OverlayService.panelOpen) ImeSwitcher.restore(this)
         tick++ // перечитать статусы после возврата из системных настроек
     }
 }
@@ -57,6 +61,8 @@ private fun Home(tick: Int) {
     val canDraw = remember(tick) { Settings.canDrawOverlays(ctx) }
     val enabled = remember(tick) { imeEnabled(ctx) }
     val selected = remember(tick) { imeSelected(ctx) }
+    var bump by remember { mutableIntStateOf(0) }
+    val canWrite = remember(tick, bump) { ImeSwitcher.canWrite(ctx) }
     var running by remember(tick) { mutableStateOf(OverlayService.running) }
     var scale by remember { mutableIntStateOf(Prefs.scale(ctx)) }
     var langKey by remember { mutableIntStateOf(Prefs.langKey(ctx)) }
@@ -85,11 +91,41 @@ private fun Home(tick: Int) {
         Step("Показ поверх других окон", "Нужно для кнопки и панели", canDraw, "Разрешить") {
             ctx.startActivity(overlaySettings(ctx))
         }
-        Step("Метод ввода включён", "Через него клавиши попадают в приложение", enabled, "Включить") {
-            ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+        Step("Автопереключение клавиатуры", "Обычная клавиатура остаётся: Floatkey подключается, пока открыта панель", canWrite, "Через root") {
+            Thread {
+                runCatching {
+                    ProcessBuilder("su", "-c", "pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS")
+                        .start().waitFor()
+                }
+                bump++
+            }.start()
         }
-        Step("Метод ввода выбран", "Заменяет обычную клавиатуру системы", selected, "Выбрать") {
-            ctx.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+        if (!canWrite) {
+            val cmd = "adb shell pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS"
+            Text(
+                "Без root один раз выполните команду через ADB:", fontSize = 13.sp, color = c.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp)
+            )
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    cmd, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace,
+                    color = c.onBackground, modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = {
+                    ctx.getSystemService(ClipboardManager::class.java)
+                        .setPrimaryClip(ClipData.newPlainText("cmd", cmd))
+                }) { Text("Копировать") }
+            }
+            Text(
+                "Или без автопереключения, вручную:", fontSize = 13.sp, color = c.onSurfaceVariant,
+                modifier = Modifier.padding(top = 14.dp)
+            )
+            Step("Метод ввода включён", "Через него клавиши попадают в приложение", enabled, "Включить") {
+                ctx.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+            }
+            Step("Метод ввода выбран", "Заменит обычную клавиатуру системы", selected, "Выбрать") {
+                ctx.getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+            }
         }
 
         Label("Кнопка")
