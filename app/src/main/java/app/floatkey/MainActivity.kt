@@ -16,7 +16,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,12 +59,22 @@ private fun Home(tick: Int) {
     val selected = remember(tick) { imeSelected(ctx) }
     var running by remember(tick) { mutableStateOf(OverlayService.running) }
     var scale by remember { mutableIntStateOf(Prefs.scale(ctx)) }
+    var langKey by remember { mutableIntStateOf(Prefs.langKey(ctx)) }
+    var root by remember { mutableStateOf(Prefs.root(ctx)) }
 
     Column(
         Modifier.fillMaxSize().background(c.background).systemBarsPadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp)
     ) {
-        Text("Floatkey", fontSize = 26.sp, fontWeight = FontWeight.Medium, color = c.onBackground)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                painterResource(R.drawable.ic_keyboard), null,
+                Modifier.size(44.dp).background(Color(0xFF3F5F52), RoundedCornerShape(11.dp)).padding(7.dp)
+            )
+            Spacer(Modifier.width(14.dp))
+            Text("Floatkey", fontSize = 26.sp, fontWeight = FontWeight.Medium, color = c.onBackground)
+        }
+        Spacer(Modifier.height(12.dp))
         Spacer(Modifier.height(6.dp))
         Text(
             "Плавающая кнопка, которая открывает клавиатуру поверх эмулятора или облачного ПК.",
@@ -124,6 +136,41 @@ private fun Home(tick: Int) {
         Spacer(Modifier.height(16.dp))
         Text(
             "Размер меняется сразу. Его можно менять и на самой клавиатуре кнопками − и +.",
+            fontSize = 13.sp, lineHeight = 18.sp, color = c.onSurfaceVariant
+        )
+
+        Label("Переключение языка")
+        Text(
+            "Раскладку выбирает сам ПК. Кнопка EN/RU на клавиатуре меняет подписи и отправляет на ПК сочетание:",
+            fontSize = 13.sp, lineHeight = 18.sp, color = c.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+        )
+        listOf("Alt + Shift", "Ctrl + Shift", "Win + Пробел", "Не отправлять").forEachIndexed { i, t ->
+            Row(
+                Modifier.fillMaxWidth().clickable { langKey = i; Prefs.setLangKey(ctx, i) }.padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = langKey == i, onClick = { langKey = i; Prefs.setLangKey(ctx, i) })
+                Text(t, fontSize = 16.sp, color = c.onBackground)
+            }
+        }
+
+        Label("Отправка клавиш")
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Запасной способ через root", fontSize = 16.sp, color = c.onBackground)
+                Text(
+                    "Если приложение не принимает ввод от метода ввода. Нужен доступ su; удержание клавиш не работает.",
+                    fontSize = 13.sp, lineHeight = 18.sp, color = c.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(checked = root, onCheckedChange = { root = it; Prefs.setRoot(ctx, it) })
+        }
+        HorizontalDivider(color = c.outlineVariant)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Точка в заголовке панели: зелёная — приложение принимает ввод, жёлтая — работает root, красная — клавиши некуда отправлять. В Moonlight один раз откройте клавиатуру из его меню, после этого точка позеленеет.",
             fontSize = 13.sp, lineHeight = 18.sp, color = c.onSurfaceVariant
         )
     }

@@ -14,6 +14,7 @@ class KeyboardIme : InputMethodService() {
 
     companion object {
         @Volatile var instance: KeyboardIme? = null
+        fun connected(): Boolean = instance?.currentInputConnection != null
         fun send(e: KeyEvent): Boolean = instance?.currentInputConnection?.sendKeyEvent(e) ?: false
     }
 }

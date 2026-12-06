@@ -16,7 +16,7 @@ import android.os.SystemClock
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams as LP
-import android.widget.TextView
+import android.widget.ImageView
 import android.widget.Toast
 
 class OverlayService : Service(), KeyboardPanel.Host {
@@ -27,7 +27,7 @@ class OverlayService : Service(), KeyboardPanel.Host {
     }
 
     private lateinit var wm: WindowManager
-    private lateinit var fab: TextView
+    private lateinit var fab: ImageView
     private lateinit var panel: KeyboardPanel
     private lateinit var fabLp: LP
     private lateinit var panelLp: LP
@@ -77,7 +77,7 @@ class OverlayService : Service(), KeyboardPanel.Host {
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val n = Notification.Builder(this, "overlay")
-            .setSmallIcon(android.R.drawable.ic_menu_edit)
+            .setSmallIcon(R.drawable.ic_keyboard)
             .setContentTitle("Floatkey работает")
             .setContentText("Нажмите, чтобы открыть настройки")
             .setContentIntent(open)
@@ -94,15 +94,14 @@ class OverlayService : Service(), KeyboardPanel.Host {
 
     private fun addFab() {
         val size = (48 * d.density).toInt()
-        fab = TextView(this).apply {
-            text = "Aa"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(0xFFE6E8E3.toInt())
-            alpha = 0.9f
+        fab = ImageView(this).apply {
+            setImageResource(R.drawable.ic_keyboard)
+            val pad = (9 * d.density).toInt()
+            setPadding(pad, pad, pad, pad)
+            alpha = 0.92f
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(0xE6262B28.toInt())
+                setColor(0xFF3F5F52.toInt())
             }
         }
         fabLp = LP(size, size, LP.TYPE_APPLICATION_OVERLAY, LP.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT).apply {
@@ -145,7 +144,7 @@ class OverlayService : Service(), KeyboardPanel.Host {
 
     private fun hidePanel() {
         if (!shown) return
-        panel.releaseAll()
+        panel.stop()
         runCatching { wm.removeView(panel.view) }
         shown = false
     }
@@ -178,7 +177,7 @@ class OverlayService : Service(), KeyboardPanel.Host {
         if (t - lastToast < 4000) return
         lastToast = t
         val msg = if (KeyboardIme.instance == null) "Выберите Floatkey как метод ввода"
-        else "Приложение сейчас не принимает ввод"
+        else "Откройте клавиатуру в самом приложении (в Moonlight — через его меню)"
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 }
